@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pyay-Sone</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,'Noto Sans Myanmar',sans-serif;background:#f5f6f8;color:#17202a}
+header{background:#176b48;color:white;padding:20px 16px 16px}h1{margin:0;font-size:25px}header p{margin:6px 0 0;font-size:14px}
+main{padding:14px;max-width:700px;margin:auto}.search{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:16px;background:white}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chip,button{border:0;border-radius:10px;padding:10px 13px;background:#e4eee9;color:#14563b;font-weight:600}
+.chip.active{background:#176b48;color:white}.card{background:white;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin:10px 0}
+.name{font-weight:700;font-size:17px}.price{color:#176b48;font-weight:700;margin-top:7px}.muted{color:#667085;font-size:13px}
+label{display:block;margin:10px 0 5px;font-size:14px}input,textarea,select{width:100%;padding:11px;border:1px solid #d6d9de;border-radius:9px;font-size:15px;background:white}
+.primary{background:#176b48;color:white;width:100%;padding:13px;margin-top:12px;font-size:15px}
+#form{display:none}.empty{text-align:center;padding:28px;color:#667085}
+footer{text-align:center;color:#7a8491;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>Pyay-Sone</h1><p>အရောင်းအဝယ် မိတ်ဆက် App</p></header>
+<main>
+<input id="search" class="search" placeholder="ပစ္စည်းအမည် ရှာရန်..." oninput="render()">
+<div class="row" id="cats"></div>
+<button class="primary" onclick="toggleForm()">＋ ပစ္စည်းအသစ်တင်ရန်</button>
+<section id="form" class="card">
+<h3>ပစ္စည်းတင်ရန်</h3>
+<label>ပစ္စည်းအမည်</label><input id="pname" placeholder="ဥပမာ - ဖုန်း">
+<label>ဈေးနှုန်း (ကျပ်)</label><input id="price" type="number" min="0" placeholder="ဥပမာ - 150000">
+<label>အမျိုးအစား</label><select id="category"><option>အီလက်ထရွန်းနစ်</option><option>အဝတ်အစား</option><option>အိမ်သုံးပစ္စည်း</option><option>အခြား</option></select>
+<label>ဆက်သွယ်ရန် ဖုန်း</label><input id="phone" type="tel" placeholder="09xxxxxxxxx">
+<label>အသေးစိတ်</label><textarea id="desc" rows="3" placeholder="ပစ္စည်းအကြောင်း ရေးပါ"></textarea>
+<button class="primary" onclick="addProduct()">တင်မည်</button>
+</section>
+<h3>ရောင်းရန်ပစ္စည်းများ</h3><div id="list"></div>
+</main><footer>Pyay-Sone • စမ်းသပ်အသုံးပြုရန် ပထမဗားရှင်း</footer>
+<script>
+const starter=[
+{name:'စမတ်ဖုန်း',price:180000,category:'အီလက်ထရွန်းနစ်',phone:'09xxxxxxxxx',desc:'အသုံးပြုပြီး အခြေအနေကောင်း',demo:true},
+{name:'အင်္ကျီ',price:15000,category:'အဝတ်အစား',phone:'09xxxxxxxxx',desc:'အသစ်',demo:true},
+{name:'စားပွဲခုံ',price:45000,category:'အိမ်သုံးပစ္စည်း',phone:'09xxxxxxxxx',desc:'အသုံးပြုပြီး',demo:true}
+];
+let products=JSON.parse(localStorage.getItem('ps_products')||'null')||starter;
+let selected='အားလုံး';
+function save(){localStorage.setItem('ps_products',JSON.stringify(products))}
+function toggleForm(){let f=document.getElementById('form');f.style.display=f.style.display==='block'?'none':'block'}
+function money(n){return Number(n).toLocaleString('en-US')+' ကျပ်'}
+function render(){
+ const cats=['အားလုံး','အီလက်ထရွန်းနစ်','အဝတ်အစား','အိမ်သုံးပစ္စည်း','အခြား'];
+ document.getElementById('cats').innerHTML=cats.map(c=>`<button class="chip ${selected===c?'active':''}" onclick="selected='${c}';render()">${c}</button>`).join('');
+ let q=document.getElementById('search').value.toLowerCase();
+ let shown=products.filter(p=>(selected==='အားလုံး'||p.category===selected)&&(`${p.name} ${p.desc}`.toLowerCase().includes(q)));
+ document.getElementById('list').innerHTML=shown.length?shown.map(p=>`<article class="card"><div class="name">${escapeHtml(p.name)}</div><div class="price">${money(p.price)}</div><div class="muted">${escapeHtml(p.category)} · ${escapeHtml(p.phone)}</div><p>${escapeHtml(p.desc||'')}</p>${p.demo?'<small class="muted">နမူနာပစ္စည်း</small>':''}</article>`).join(''):'<div class="empty">ပစ္စည်း မတွေ့ပါ</div>';
+}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addProduct(){
+ let name=document.getElementById('pname').value.trim(),price=Number(document.getElementById('price').value),phone=document.getElementById('phone').value.trim();
+ if(!name||!price||price<0||!phone){alert('ပစ္စည်းအမည်၊ ဈေးနှုန်းနှင့် ဖုန်းနံပါတ် ဖြည့်ပါ');return}
+ products.unshift({name,price,category:document.getElementById('category').value,phone,desc:document.getElementById('desc').value.trim()});
+ save();['pname','price','phone','desc'].forEach(id=>document.getElementById(id).value='');toggleForm();selected='အားလုံး';render();alert('ပစ္စည်းတင်ပြီးပါပြီ');
+}
+render();
+</script>
+</body></html>
